@@ -154,7 +154,7 @@ const initialSettings: VShopSettings = {
   ffmpegPath: '',
   ffprobePath: '',
   ytDlpPath: '',
-  githubRepo: '',
+  githubRepo: 'timmka166-pixel/voiceshop',
   githubToken: '',
   autoUpdate: true,
   relayUrl: '',

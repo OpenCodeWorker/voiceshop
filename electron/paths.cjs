@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS = {
   ffmpegPath: '',
   ffprobePath: '',
   ytDlpPath: '',
-  githubRepo: '',
+  githubRepo: 'timmka166-pixel/voiceshop',
   githubToken: '',
   autoUpdate: true,
   relayUrl: '',

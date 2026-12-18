@@ -82,19 +82,40 @@ export function resolveAsset(asset: Asset): void {
   if (store.party.role === 'idle') return;
 
   void (async () => {
+    if (incoming.has(asset.id)) return;
     const local = await locateLocal(asset);
-    if (local && (local.audioUrl || local.url)) {
-      const known = useStore.getState().project.assets.find((a) => a.id === asset.id);
+    const cur = useStore.getState().project.assets.find((a) => a.id === asset.id);
+    if (!cur) return;
+
+    const patch: Partial<Asset> = {};
+    if (!cur.url && local?.url) patch.url = local.url;
+    if (!cur.audioUrl && local?.audioUrl) patch.audioUrl = local.audioUrl;
+    if (!cur.thumbUrl && local?.thumbUrl) patch.thumbUrl = local.thumbUrl;
+    if (!cur.path && local?.path) patch.path = local.path;
+    if (!cur.audioPath && local?.audioPath) patch.audioPath = local.audioPath;
+    if (!cur.thumbPath && local?.thumbPath) patch.thumbPath = local.thumbPath;
+
+    if (Object.keys(patch).length) {
       useStore.getState().dispatch(
-        { t: 'asset.update', id: asset.id, patch: { ...local, hasAudio: asset.hasAudio, hasVideo: asset.hasVideo } },
+        { t: 'asset.update', id: asset.id, patch },
         { remote: true },
       );
-      if (known && !known.peaks && asset.hasAudio) {
-        void ingestAssets([{ ...known, ...local }]);
+      const merged = { ...cur, ...patch };
+      if (!cur.peaks && cur.hasAudio && merged.audioUrl) {
+        void ingestAssets([merged], { silent: true }).then(([ready]) => {
+          if (!ready?.peaks) return;
+          const now = useStore.getState().project.assets.find((a) => a.id === asset.id);
+          if (!now || now.peaks) return;
+          useStore.getState().dispatch(
+            { t: 'asset.update', id: asset.id, patch: { peaks: ready.peaks } },
+            { remote: true },
+          );
+        });
       }
-      return;
     }
-    if (store.party.role === 'guest' && (asset.hasAudio || asset.hasVideo)) requestAsset(asset);
+
+    const haveBytes = Boolean(cur.url || cur.audioUrl || patch.url || patch.audioUrl || local?.url || local?.audioUrl);
+    if (!haveBytes && store.party.role === 'guest' && (asset.hasAudio || asset.hasVideo)) requestAsset(asset);
   })();
 }
 
@@ -110,9 +131,11 @@ export function resolveMissingAssets(): void {
 export function requestAsset(asset: Asset): void {
   const store = useStore.getState();
   if (store.party.role !== 'guest') return;
-  if (requested.has(asset.id)) return;
+  if (requested.has(asset.id) || incoming.has(asset.id)) return;
   if (!asset.hasAudio && !asset.hasVideo) return;
   requested.add(asset.id);
+  // If the host never answers (offline blip, dropped channel) allow a retry.
+  setTimeout(() => requested.delete(asset.id), 15000);
   void sendParty({ data: JSON.stringify({ t: 'asset:request', assetId: asset.id }) });
 }
 
@@ -129,11 +152,16 @@ export async function pushAsset(asset: Asset, peer?: string): Promise<void> {
   else if (asset.hasAudio) files.push('audio');
   if (!files.length) return;
 
-  const key = `${asset.id}|${peer || 'auto'}`;
-  if (sharing.has(key)) return;
-  sharing.add(key);
-
   const target = peer || (store.party.role === 'host' ? 'all' : 'host');
+  const key = target === 'all' ? asset.id : `${asset.id}|${target}`;
+  if (sharing.has(key)) return;
+  // A room-wide stream already covers every peer; skip targeted duplicates.
+  if (target !== 'all' && sharing.has(asset.id)) return;
+  sharing.add(key);
+  if (target === 'all') {
+    // Any targeted transfers to the same asset are now redundant.
+    for (const k of [...sharing]) if (k.startsWith(`${asset.id}|`)) sharing.delete(k);
+  }
   const label = asset.name.length > 28 ? `${asset.name.slice(0, 25)}…` : asset.name;
 
   try {
@@ -217,35 +245,35 @@ export function shareAssetAudio(asset: Asset): void {
 }
 
 async function finishJob(job: IncomingJob): Promise<void> {
-  const store = useStore.getState();
   try {
     const saved = await window.vshop.media.receiveFinish(job.assetId);
-    const known = store.project.assets.find((a) => a.id === saved.id);
+    const state = useStore.getState();
+    const known = state.project.assets.find((a) => a.id === saved.id);
     if (known) {
-      const [ready] = await ingestAssets([{ ...known, ...saved, peaks: undefined }]);
-      store.dispatch(
+      const [ready] = await ingestAssets([{ ...known, ...saved, peaks: undefined }], { silent: true });
+      const fresh = useStore.getState();
+      const isHost = fresh.party.role === 'host';
+      fresh.dispatch(
         { t: 'asset.update', id: saved.id, patch: { ...saved, peaks: ready?.peaks } },
-        { remote: true },
+        { remote: !isHost },
       );
     } else {
-      const [ready] = await ingestAssets([saved]);
+      const [ready] = await ingestAssets([saved], { silent: true });
       if (ready) {
-        store.dispatch({ t: 'asset.add', asset: ready }, { remote: true });
-        if (store.party.role === 'host') {
-          // Metadata out to the room, then bytes to anyone still missing them.
-          void sendParty({
-            peer: 'all',
-            data: JSON.stringify({ t: 'op', op: { t: 'asset.add', asset: assetMeta(ready) } }),
-          });
-        }
+        const fresh = useStore.getState();
+        const isHost = fresh.party.role === 'host';
+        fresh.dispatch({ t: 'asset.add', asset: ready }, { remote: !isHost });
       }
     }
+    requested.delete(job.assetId);
     useStore.getState().toast(`Received “${saved.name}” from a teammate.`, 'success');
-    if (store.party.role === 'host') {
-      const fresh = useStore.getState().project.assets.find((a) => a.id === saved.id);
+    const after = useStore.getState();
+    if (after.party.role === 'host') {
+      const fresh = after.project.assets.find((a) => a.id === saved.id);
       if (fresh) void pushAsset(fresh, 'all');
     }
   } catch (err) {
+    requested.delete(job.assetId);
     useStore.getState().toast(`Receiving media failed: ${(err as Error).message}`, 'error');
   }
 }
@@ -261,6 +289,7 @@ export function handleAssetMessage(peerId: string, msg: Record<string, unknown>)
   if (!assetId) return true;
 
   if (type === 'asset:begin') {
+    if (incoming.has(assetId)) return true;
     const files = Array.isArray(msg.files) ? msg.files.map(String).filter((k) => k === 'video' || k === 'audio') : [];
     if (!files.length) return true;
     const name = String(msg.name || 'teammate media');
@@ -317,6 +346,7 @@ export function handleAssetMessage(peerId: string, msg: Record<string, unknown>)
     const job = incoming.get(assetId);
     if (!job) return true;
     incoming.delete(assetId);
+    requested.delete(assetId);
     void job.queue.then(() => {
       if (!job.skip) return finishJob(job);
       return undefined;

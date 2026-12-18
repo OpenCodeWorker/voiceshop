@@ -20,6 +20,7 @@ export interface UIState {
   showRecovery: boolean;
   showDownload: boolean;
   focusMode: boolean;
+  activity: string | null;
 }
 
 export interface UpdateInfo {
@@ -121,6 +122,7 @@ const initialUI: UIState = {
   showRecovery: false,
   showDownload: false,
   focusMode: false,
+  activity: null,
 };
 
 const initialParty: PartyState = {

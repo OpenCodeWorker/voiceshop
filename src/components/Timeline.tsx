@@ -130,6 +130,7 @@ function ClipView({ clip, track, zoom }: ClipViewProps) {
       return;
     }
     store.setUI({ selectedClipId: clip.id, selectedTrackId: track.id });
+    store.setUI({ activity: mode === 'move' ? `moving “${clip.name}”` : `trimming “${clip.name}”` });
 
     const startX = e.clientX;
     const orig = { ...clip, keyframes: [...clip.keyframes] };
@@ -175,8 +176,9 @@ function ClipView({ clip, track, zoom }: ClipViewProps) {
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      const st = useStore.getState();
+      st.setUI({ activity: null });
       if (Object.keys(lastPatch).length) {
-        const st = useStore.getState();
         st.dispatch({ t: 'clip.update', id: clip.id, patch: lastPatch });
       }
     };
@@ -553,6 +555,7 @@ function Ruler({ width, zoom, duration }: { width: number; zoom: number; duratio
         }
         let last = timeAt(e.clientX);
         scrubBegin(last);
+        useStore.getState().setUI({ activity: 'scrubbing' });
         const move = (ev: PointerEvent) => {
           last = timeAt(ev.clientX);
           scrubMove(last);
@@ -570,6 +573,7 @@ function Ruler({ width, zoom, duration }: { width: number; zoom: number; duratio
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
           window.removeEventListener('pointercancel', cancel);
+          useStore.getState().setUI({ activity: null });
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);

@@ -7,7 +7,7 @@ import { shareAsset } from './assetsSync';
 import type { Asset, Clip } from '../types';
 
 /** Decode audio, compute a waveform envelope and register the asset. */
-export async function ingestAssets(assets: Asset[]): Promise<Asset[]> {
+export async function ingestAssets(assets: Asset[], opts?: { silent?: boolean }): Promise<Asset[]> {
   const engine = getEngine();
   const store = useStore.getState();
   const ready: Asset[] = [];
@@ -23,7 +23,8 @@ export async function ingestAssets(assets: Asset[]): Promise<Asset[]> {
     }
     const next: Asset = { ...asset, peaks };
     ready.push(next);
-    const existing = store.project.assets.find((a) => a.id === next.id);
+    if (opts?.silent) continue;
+    const existing = useStore.getState().project.assets.find((a) => a.id === next.id);
     if (!existing) {
       store.dispatch({ t: 'asset.add', asset: next });
     } else if (peaks && !existing.peaks) {

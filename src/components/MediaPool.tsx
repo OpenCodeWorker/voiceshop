@@ -28,6 +28,9 @@ function MiniWave({ peaks }: { peaks?: number[] }) {
 
 export default function MediaPool() {
   const assets = useStore((s) => s.project.assets);
+  const clips = useStore((s) => s.project.clips);
+  const presences = useStore((s) => s.presences);
+  const showActivity = useStore((s) => s.party.showActivity);
   const dispatch = useStore((s) => s.dispatch);
   const toast = useStore((s) => s.toast);
   const [busy, setBusy] = useState(false);
@@ -79,12 +82,21 @@ export default function MediaPool() {
             <p className="dim">.mp4 · .mov · .mkv · .wav · .mp3</p>
           </div>
         ) : null}
-        {assets.map((asset) => (
+        {assets.map((asset) => {
+          const usingPeer = showActivity
+            ? Object.values(presences).find((p) => {
+                if (!p.selection) return false;
+                const clip = clips.find((c) => c.id === p.selection);
+                return Boolean(clip && clip.assetId === asset.id);
+              })
+            : undefined;
+          return (
           <div
             className="asset-card"
             key={asset.id}
+            style={usingPeer ? { boxShadow: `inset 0 0 0 2px ${usingPeer.color}` } : undefined}
             onDoubleClick={() => addToTimeline(asset)}
-            title="Double-click to place at the playhead"
+            title={usingPeer ? `${usingPeer.name} is using this asset` : 'Double-click to place at the playhead'}
           >
             <div className="asset-thumb">
               {asset.thumbUrl ? <img src={asset.thumbUrl} alt="" /> : <div className="asset-audio-icon">♪</div>}
@@ -118,7 +130,8 @@ export default function MediaPool() {
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </aside>
   );

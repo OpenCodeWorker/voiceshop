@@ -29,7 +29,7 @@ import {
   sendParty,
   setPartyMode,
 } from './lib/partyBus';
-import { initAssetSync, resolveAsset, resolveMissingAssets } from './lib/assetsSync';
+import { initAssetSync, resolveAsset, resolveMissingAssets, shareAsset, pushAsset } from './lib/assetsSync';
 import { rtcParty } from './lib/webrtc';
 import { assetMeta } from './lib/assetMeta';
 
@@ -217,13 +217,14 @@ export default function App() {
         return;
       }
       const recTrack = st.recording.trackId ? st.project.tracks.find((t) => t.id === st.recording.trackId) : null;
-      const activity = st.recording.active && recTrack
-        ? `recording on ${recTrack.name}`
-        : st.recording.countdownLeft > 0
-          ? `countdown ${st.recording.countdownLeft}…`
-          : st.ui.playing
-            ? 'playing'
-            : null;
+      const activity = st.ui.activity
+        || (st.recording.active && recTrack
+          ? `recording on ${recTrack.name}`
+          : st.recording.countdownLeft > 0
+            ? `countdown ${st.recording.countdownLeft}s`
+            : st.ui.playing
+              ? 'playing'
+              : null);
       const presence = {
         peerId: CLIENT_ID,
         name: st.party.selfName || 'Creator',
@@ -299,6 +300,8 @@ export default function App() {
       ingestAssets,
       placeAsset,
       applySubtitleText,
+      shareAsset,
+      pushAsset,
       renderMix,
       buildVideoClipList,
       hydrateProject,

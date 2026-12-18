@@ -199,6 +199,11 @@ class WebRTCParty {
       });
       if (this.role === 'host') {
         link.dc?.send(JSON.stringify({ t: '__welcome', name: this.selfName }));
+      } else {
+        // Ask the host for the canonical project snapshot so both sides share
+        // the same project / track ids. Without it, remote clip ops point at
+        // tracks this machine never created and never render.
+        link.dc?.send(JSON.stringify({ t: 'hello', name: this.selfName }));
       }
     };
     dc.onmessage = (event) => {

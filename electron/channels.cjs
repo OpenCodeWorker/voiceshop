@@ -1,0 +1,66 @@
+'use strict';
+
+// IPC channel names shared by the main process and the preload bridge.
+module.exports = {
+  APP_INFO: 'app:info',
+  SETTINGS_GET: 'settings:get',
+  SETTINGS_SET: 'settings:set',
+
+  DIALOG_OPEN_MEDIA: 'dialog:open-media',
+  DIALOG_OPEN_SUBTITLES: 'dialog:open-subtitles',
+  DIALOG_OPEN_PROJECT: 'dialog:open-project',
+  DIALOG_SAVE_PROJECT: 'dialog:save-project',
+  DIALOG_PICK_FOLDER: 'dialog:pick-folder',
+  DIALOG_PICK_FILE: 'dialog:pick-file',
+
+  MEDIA_IMPORT: 'media:import',
+  MEDIA_IMPORT_BATCH: 'media:import-batch',
+  MEDIA_SAVE_RECORDING: 'media:save-recording',
+  MEDIA_SAVE_RECEIVED: 'media:save-received',
+  MEDIA_DOWNLOAD: 'media:download',
+  MEDIA_DOWNLOAD_CANCEL: 'media:download-cancel',
+  MEDIA_DOWNLOAD_PROGRESS: 'media:download-progress',
+  MEDIA_RECEIVE_BEGIN: 'media:receive-begin',
+  MEDIA_RECEIVE_CHUNK: 'media:receive-chunk',
+  MEDIA_RECEIVE_FINISH: 'media:receive-finish',
+  MEDIA_READ_CHUNK: 'media:read-chunk',
+  MEDIA_FILE_SIZE: 'media:file-size',
+
+  GITHUB_TEST: 'github:test',
+  GITHUB_PUBLISH: 'github:publish',
+  GITHUB_PUBLISH_PROGRESS: 'github:publish-progress',
+  UPDATER_CHECK: 'updater:check',
+  UPDATER_DOWNLOAD: 'updater:download',
+  UPDATER_PROGRESS: 'updater:progress',
+  UPDATER_INSTALL: 'updater:install',
+  UPDATER_AVAILABLE: 'updater:available',
+  MEDIA_READ_AUDIO: 'media:read-audio',
+  MEDIA_READ_TEXT: 'media:read-text',
+  ASSETS_RESOLVE: 'assets:resolve',
+  ASSETS_LOCATE: 'assets:locate',
+
+  PROJECT_SAVE: 'project:save',
+  PROJECT_LOAD: 'project:load',
+  PROJECT_AUTOSAVE: 'project:autosave',
+  PROJECT_AUTOSAVE_LIST: 'project:autosave-list',
+  PROJECT_AUTOSAVE_READ: 'project:autosave-read',
+  PROJECT_AUTOSAVE_CLEAR: 'project:autosave-clear',
+
+  RENDER_EXPORT: 'render:export',
+  RENDER_PROGRESS: 'render:progress',
+  RENDER_CANCEL: 'render:cancel',
+
+  PARTY_HOST: 'party:host',
+  PARTY_JOIN: 'party:join',
+  PARTY_SEND: 'party:send',
+  PARTY_LEAVE: 'party:leave',
+  PARTY_MESSAGE: 'party:message',
+  PARTY_PEERS: 'party:peers',
+  PARTY_STATUS: 'party:status',
+
+  SHELL_REVEAL: 'shell:reveal',
+  SHELL_OPEN_EXTERNAL: 'shell:open-external',
+  WIN_MINIMIZE: 'win:minimize',
+  WIN_MAXIMIZE: 'win:maximize',
+  WIN_CLOSE: 'win:close',
+};
